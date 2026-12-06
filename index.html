@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#f6efe4">
+<title>ぬくもり号、出発！｜訪問入浴チームのある1日</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="img/bg/title.webp">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="side"></div>
+<div id="frame">
+  <div id="bgwrap"><img id="bgA" class="bg on" alt=""><img id="bgB" class="bg" alt=""></div>
+  <div id="three"></div>
+  <canvas id="paint"></canvas>
+  <div id="layer"></div>
+
+  <div id="hud" hidden>
+    <div class="clock"><span id="place"></span><b id="clock"></b></div>
+    <div class="hud-r">
+      <div class="thanks" id="thanksBox"><i class="heart"></i><span>ありがとう</span><b id="thanks">0</b></div>
+      <button class="menu-btn" id="menuBtn" aria-label="メニュー"><i></i><i></i><i></i></button>
+    </div>
+  </div>
+
+  <div id="guide" hidden><div class="g-face"></div><div class="g-text"></div></div>
+
+  <div id="talk" hidden>
+    <div class="t-face"></div>
+    <div class="t-name"></div>
+    <p class="t-text"></p>
+    <div class="t-choices"></div>
+    <div class="t-next">▼</div>
+  </div>
+
+  <div id="fact" hidden><div class="f-tag">福祉の里のホントのこと</div><b class="f-title"></b><p class="f-text"></p></div>
+  <canvas id="fx"></canvas>
+  <div id="toast"></div>
+
+  <div id="menu" hidden>
+    <div class="m-box">
+      <b>メニュー</b>
+      <button id="soundBtn" class="m-item">音：オン</button>
+      <button id="restartBtn" class="m-item">最初からやり直す</button>
+      <button id="closeMenu" class="m-item m-close">ゲームにもどる</button>
+    </div>
+  </div>
+  <div id="confirm" hidden>
+    <div class="m-box">
+      <b>最初からやり直しますか？</b>
+      <p>ここまでの記録は消えます。</p>
+      <button id="yesRestart" class="m-item">やり直す</button>
+      <button id="noRestart" class="m-item m-close">やめる</button>
+    </div>
+  </div>
+  <div id="loading"><div class="spin"></div><span>読み込み中…</span></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

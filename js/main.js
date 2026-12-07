@@ -656,11 +656,11 @@ VIEWS.wash = () => {
   setBg('hair', 'cover', { pos: [0.5, 0.35] });
   paintReset(true);
   guide('wash');
-  const spot = h('<div class="spot"></div>'); layer.appendChild(spot);
+  const spot = h('<div class="spot" style="opacity:0"></div>'); layer.appendChild(spot);
   const ring = h('<div class="spot-ring" hidden></div>'); layer.appendChild(ring);
   const chip = h('<div class="chip" style="left:calc(10 * var(--u));bottom:calc(16 * var(--u))">泡 <b id="wr">0</b>%</div>'); layer.appendChild(chip);
   const handL = fpHand('wash_l', 'L'), handR = fpHand('wash_r', 'R');
-  let demo = null, down = false, rinseT = -1, afterRinse = false, finger = null, tap0 = null, rubT = 0, lastHands = null;
+  let demo = null, down = false, rinseT = -1, afterRinse = false, finger = null, tap0 = null, rubT = 0, lastHands = null, revealT = 0;
   const place = () => {
     const p = imgPx(SPOT.u, SPOT.v), s = U();
     Object.assign(spot.style, { left: `${p.x}px`, top: `${p.y}px` }); Object.assign(ring.style, { left: `${p.x}px`, top: `${p.y}px` });
@@ -708,9 +708,7 @@ VIEWS.wash = () => {
     const W = CONFIG.wash, foamCells = () => {
       if (!S.wash.added.length) return;
       S.wash.added.forEach(([c, r]) => { const q = HB((c + 0.5) / W.cols, (r + 0.5) / W.rows); bubbleAt(q.x, q.y); });
-      const sp = imgPx(SPOT.u, SPOT.v); // 赤みの所は泡をよけて、肌が見えるように
-      pc.save(); pc.globalCompositeOperation = 'destination-out'; pc.beginPath(); pc.arc(sp.x, sp.y, 17 * U(), 0, Math.PI * 2); pc.fill(); pc.restore();
-    };
+    }; // 洗っている間は、赤みも泡でかくれる（こすれば泡が付く）。洗い終えて肌を見るときに、泡をよける
     if (g.actions.washRub(cl(b.u), cl(b.v))) {
       foamCells(); // 泡が付いたマスにだけ泡を描く（見た目と進み具合がそろう）
       const o = otherOf(b); // 両手で洗う：反対側の髪も泡立つ
@@ -729,7 +727,7 @@ VIEWS.wash = () => {
   const tapSpot = (p) => {
     const sp = imgPx(SPOT.u, SPOT.v);
     if (S.wash.step !== 'check') return false;
-    if (Math.hypot(p.x - sp.x, p.y - sp.y) > 44 * U()) { audio.sfx('tap'); return false; }
+    if (Math.hypot(p.x - sp.x, p.y - sp.y) > 52 * U()) { audio.sfx('tap'); return false; }
     if (!g.actions.washSpot()) return false;
     ring.hidden = false; audio.pico(); guide('spot'); return true;
   };
@@ -757,7 +755,7 @@ VIEWS.wash = () => {
     move(e) { if (!down || !talkEl.hidden) return; finger = framePt(e); rub(finger); },
     up(e) {
       down = false;
-      if (tap0 && e && talkEl.hidden) { const p = framePt(e); if (performance.now() - tap0.t < 400 && Math.hypot(p.x - tap0.x, p.y - tap0.y) < 14 * U()) tapSpot(p); }
+      if (tap0 && e && talkEl.hidden) { const p = framePt(e); if (performance.now() - tap0.t < 700 && Math.hypot(p.x - tap0.x, p.y - tap0.y) < 24 * U()) tapSpot(p); } // 本物の指は少し動く・少し長く押す
       tap0 = null;
     },
     update(dt) {
@@ -768,7 +766,14 @@ VIEWS.wash = () => {
       rubT -= dt;
       hands(dt);
       if (W.voiceAsk && talkEl.hidden && !down) askVoice(); // 声かけは、指を離してから（洗う手を止めない）
-      spot.style.opacity = 0.9;
+      // 洗い終えたら（肌のチェック）、赤みの所の泡を少しずつよけて、肌と赤みを見せる
+      spot.style.opacity = W.step === 'foam' ? 0 : 0.9;
+      if (W.step !== 'foam' && revealT < 1) {
+        revealT = Math.min(1, revealT + dt * 2.5);
+        const sp = imgPx(SPOT.u, SPOT.v), rr = 19 * U(), gr = pc.createRadialGradient(sp.x, sp.y, rr * 0.4, sp.x, sp.y, rr);
+        gr.addColorStop(0, `rgba(0,0,0,${Math.min(1, dt * 6)})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        pc.save(); pc.globalCompositeOperation = 'destination-out'; pc.fillStyle = gr; pc.beginPath(); pc.arc(sp.x, sp.y, rr, 0, Math.PI * 2); pc.fill(); pc.restore();
+      }
       // 洗い終えたら、流す前に肌のチェック。しばらく見つからないと、看護師さんが場所を教える（輪を出す）
       if (W.step === 'check' && !W.voiceAsk && talkEl.hidden) { if (W.hint) { if (ring.hidden) { ring.hidden = false; guide('washHint'); } } else guide('washCheck'); }
       if (W.step === 'rinse' && !$('.dock', layer)) {

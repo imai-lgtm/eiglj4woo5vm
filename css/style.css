@@ -11,7 +11,8 @@
 @media (max-width: 520px) { :root { --fw: 100vw; } } /* スマホは横幅いっぱい（左右に余白を出さない） */
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; overflow: hidden; background: #e9dccb; font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif; color: var(--ink); }
-body { -webkit-user-select: none; user-select: none; touch-action: none; overscroll-behavior: none; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: none; overscroll-behavior: none; }
+img { -webkit-user-drag: none; -webkit-touch-callout: none; }
 button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; }
 [hidden] { display: none !important; }
 

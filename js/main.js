@@ -749,7 +749,7 @@ VIEWS.wash = () => {
     down(e) {
       if (!talkEl.hidden) { talk.tap(); return; }
       const p = framePt(e); tap0 = { ...p, t: performance.now() };
-      if (S.wash.step !== 'foam') return;
+      if (S.wash.step !== 'foam') { down = false; return; } // 洗い終えたあと（指を離した合図が来なかったときも、ここで戻す）
       down = true; finger = p; if (demo) { demo.remove(); demo = null; } rub(p);
     },
     move(e) { if (!down || !talkEl.hidden) return; finger = framePt(e); rub(finger); },
@@ -1124,26 +1124,29 @@ frame.addEventListener('pointerdown', (e) => {
   if (inUI(e)) return;
   if (!talkEl.hidden && SCENES[S.i].type === 'talk') { talk.tap(); return; }
   try { frame.setPointerCapture(e.pointerId); } catch {} // 指が枠の外に出ても、なぞり続けられるように
-  view?.down?.(e);
+  safe(() => view?.down?.(e));
 });
-frame.addEventListener('pointermove', (e) => { view?.move?.(e); });
-['pointerup', 'pointercancel'].forEach((n) => frame.addEventListener(n, (e) => view?.up?.(e)));
+frame.addEventListener('pointermove', (e) => { safe(() => view?.move?.(e)); });
+['pointerup', 'pointercancel'].forEach((n) => frame.addEventListener(n, (e) => safe(() => view?.up?.(e))));
 addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && SCENES[S.i].type === 'talk') talk.tap(); });
 addEventListener('resize', () => { view?.resize?.(); });
 
 // ---------------- 毎フレーム ----------------
 let last = performance.now();
+// どこか1か所でエラーが起きても、ゲーム全体が止まらないようにする（Safari の音など、端末によって起きるエラーに強く）
+const ERRS = []; // 起きたエラー（同じものは1回だけ。確認用）
+const safe = (fn) => { try { fn(); } catch (e) { const m = String(e && e.message || e); if (!ERRS.includes(m) && ERRS.length < 20) { ERRS.push(m); console.error(e); } } };
 function loop(now) {
-  const dt = Math.min(0.1, (now - last) / 1000) * TS; last = now;
-  g.tick(dt);
-  if (S.i !== cur) { cur = S.i; build(); }
-  const evs = S.events.splice(0); evs.forEach(onEvent);
-  view?.update?.(dt);
-  talk.update(dt);
-  factStep(dt);
-  hudUpdate();
-  fxStep(dt);
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop); // 先に次のコマを頼んでおく（途中でエラーが起きても、次のコマは必ず来る）
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)) * TS; last = now;
+  safe(() => g.tick(dt));
+  if (S.i !== cur) { cur = S.i; safe(build); }
+  const evs = S.events.splice(0); evs.forEach((e) => safe(() => onEvent(e)));
+  safe(() => view?.update?.(dt));
+  safe(() => talk.update(dt));
+  safe(() => factStep(dt));
+  safe(hudUpdate);
+  safe(() => fxStep(dt));
 }
 
 // 最初の絵を読んでから見せる
@@ -1165,6 +1168,7 @@ if (DEV) window.__game = {
   jump(id) { g.jump(IDX[id]); },
   restart() { restart(); },
   get view() { return SCENES[S.i].type; },
+  errs: ERRS, // チェック用：起きたエラー
   get three() { return !!(view && view.mod && threeEl.style.visibility === 'visible'); },
   get mod() { return view && view.mod; },
   talk() { return { hidden: talkEl.hidden, typing: talk.typing, text: talk.full }; },
